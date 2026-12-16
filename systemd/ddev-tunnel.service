@@ -1,0 +1,13 @@
+[Unit]
+Description=SSH SOCKS tunnel to the DDEV host (ddevpac)
+After=network-online.target
+
+[Service]
+# Edit the path if the repo lives elsewhere; set the host with Environment=DDEVPAC_HOST=...
+ExecStart=%h/Work/ddevpac/ddev-tunnel
+Environment=DDEVPAC_HOST=laptop
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
