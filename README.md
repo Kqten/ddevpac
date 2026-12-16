@@ -1,31 +1,39 @@
 # ddevpac
 
-Reach the [DDEV](https://ddev.com) sites running on another machine from your browser,
-using a proxy auto-config (PAC) file and an SSH SOCKS tunnel.
+Reach the [DDEV](https://ddev.com) sites running on another machine from a browser,
+using a proxy auto-config (PAC) file, a small HTTP proxy on the DDEV host and an SSH port forward.
 
-Only `*.ddev.site` traffic goes through the tunnel; everything else connects directly.
-Nothing gets installed on the DDEV machine and no ports are opened: the tunnel listens
-on `127.0.0.1` only and runs over your normal SSH connection.
+Only `*.ddev.site` traffic goes through the proxy; everything else connects directly.
+The proxy listens on `127.0.0.1` on the DDEV host only, so nothing is exposed to the network:
+clients reach it through SSH.
 
 ```
-browser ──PAC──▶ 127.0.0.1:8888 (SOCKS) ══ssh══▶ DDEV host ──▶ ddev-router (127.0.0.1:80/443)
+browser ──PAC──▶ 127.0.0.1:8888 ══ssh -L══▶ DDEV host 127.0.0.1:8888 (proxy.py) ──▶ ddev-router
 ```
 
-## Requirements
+PAC URL: `https://raw.githubusercontent.com/Kqten/ddevpac/refs/heads/main/ddevpac`
 
-- SSH key login to the DDEV host (here an alias `laptop` in `~/.ssh/config`).
-- The DDEV host reachable over SSH: same LAN, or via VPN when you're away.
+## On the DDEV host
 
-## Use
+Run an HTTP proxy on `127.0.0.1:8888`, for example [proxy.py](https://github.com/abhinavsingh/proxy.py):
 
-1. Start the tunnel:
+```bash
+pipx install proxy.py
+cp systemd/ddev-http-proxy.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now ddev-http-proxy
+```
+
+## On each client
+
+1. Forward local port 8888 to the host's proxy (SSH key login to the host, here the alias `laptop`):
 
    ```bash
    ./ddev-tunnel            # default host: $DDEVPAC_HOST or "laptop"
    ./ddev-tunnel otherhost  # or name the SSH host
    ```
 
-   To keep it running in the background and start it at login, use the systemd user unit:
+   Or keep it running from login with the systemd user unit:
 
    ```bash
    cp systemd/ddev-tunnel.service ~/.config/systemd/user/
@@ -33,30 +41,34 @@ browser ──PAC──▶ 127.0.0.1:8888 (SOCKS) ══ssh══▶ DDEV host �
    systemctl --user enable --now ddev-tunnel
    ```
 
-2. Point the browser at the PAC file.
-   **Firefox:** Settings → Network Settings → *Automatic proxy configuration URL* →
-   `file:///home/<you>/Work/ddevpac/ddevpac`.
-   **Chrome / GNOME:** `gsettings set org.gnome.system.proxy mode auto` and
-   `gsettings set org.gnome.system.proxy autoconfig-url 'file:///home/<you>/Work/ddevpac/ddevpac'`.
+   On a phone or tablet, use an SSH app's local port forward: `8888 → 127.0.0.1:8888` on the host.
+
+2. Point the system or browser at the PAC URL.
+   - **GNOME (Brave, Chrome and most apps follow it):** Settings → Network → Network Proxy → Automatic,
+     or `gsettings set org.gnome.system.proxy autoconfig-url '<PAC URL>'` and
+     `gsettings set org.gnome.system.proxy mode auto`. Restart the browser.
+   - **Firefox:** Settings → Network Settings → Automatic proxy configuration URL.
+   - **Android / iOS:** Wi-Fi network → Proxy → Automatic / Auto-config → the PAC URL.
 
 3. Open `https://<project>.ddev.site`.
 
 ## HTTPS certificates
 
 DDEV signs its sites with a local mkcert CA that only the DDEV host trusts. To avoid
-certificate warnings, copy that CA over and trust it in the browser:
+certificate warnings, copy that CA over and trust it:
 
 ```bash
 ssh laptop 'cat "$(mkcert -CAROOT)/rootCA.pem"' > ~/ddev-rootCA.pem
 ```
 
-Firefox: Settings → Privacy & Security → Certificates → View Certificates → Authorities →
-Import, then tick *Trust this CA to identify websites*.
+- **Brave / Chrome:** Settings → Privacy and security → Security → Manage certificates →
+  Custom / Authorities → Import `ddev-rootCA.pem`, trusted for websites.
+- **Firefox:** Settings → Privacy & Security → View Certificates → Authorities → Import.
 
 Only trust a CA from a machine you own: it can sign certificates for any domain.
 
 ## Test without a browser
 
 ```bash
-curl -I --socks5-hostname 127.0.0.1:8888 --cacert ~/ddev-rootCA.pem https://<project>.ddev.site/
+curl -I -x http://127.0.0.1:8888 --cacert ~/ddev-rootCA.pem https://<project>.ddev.site/
 ```

@@ -1,5 +1,5 @@
 [Unit]
-Description=SSH SOCKS tunnel to the DDEV host (ddevpac)
+Description=SSH port forward to the DDEV host proxy (ddevpac)
 After=network-online.target
 
 [Service]

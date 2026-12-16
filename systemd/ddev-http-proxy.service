@@ -1,0 +1,12 @@
+# Install on the DDEV host. Needs proxy.py: pipx install proxy.py
+[Unit]
+Description=Local HTTP proxy for DDEV (127.0.0.1:8888)
+After=network.target
+
+[Service]
+ExecStart=%h/.local/bin/proxy --hostname 127.0.0.1 --port 8888
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

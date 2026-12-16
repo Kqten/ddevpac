@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Open an SSH SOCKS tunnel to the machine that runs DDEV.
+# Forward local port 8888 to the HTTP proxy (127.0.0.1:8888) on the machine that runs DDEV.
 # Usage: ddev-tunnel [ssh-host]   (default: $DDEVPAC_HOST, else "laptop")
 set -euo pipefail
 host="${1:-${DDEVPAC_HOST:-laptop}}"
 port="${DDEVPAC_PORT:-8888}"
-echo "SOCKS tunnel 127.0.0.1:${port} -> ${host} (Ctrl-C to stop)" >&2
-exec ssh -N -D "127.0.0.1:${port}" \
+echo "Forwarding 127.0.0.1:${port} -> ${host}:127.0.0.1:${port} (Ctrl-C to stop)" >&2
+exec ssh -N -L "127.0.0.1:${port}:127.0.0.1:${port}" \
   -o ExitOnForwardFailure=yes \
   -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
   "$host"

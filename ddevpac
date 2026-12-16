@@ -1,8 +1,8 @@
 // Browser proxy auto-config (PAC) for reaching DDEV sites on another machine.
-// *.ddev.site goes through the SSH SOCKS tunnel on 127.0.0.1:8888 (see ddev-tunnel);
+// *.ddev.site goes to the HTTP proxy on the DDEV host, reached via 127.0.0.1:8888 (see ddev-tunnel);
 // everything else connects directly.
 function FindProxyForURL(url, host) {
     if (shExpMatch(host, "*.ddev.site"))
-        return "SOCKS5 127.0.0.1:8888; SOCKS 127.0.0.1:8888";
+        return "PROXY 127.0.0.1:8888";
     return "DIRECT";
 }
