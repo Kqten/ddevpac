@@ -47,7 +47,7 @@ DDEV signs its sites with a local mkcert CA that only the DDEV host trusts. To a
 certificate warnings, copy that CA over and trust it in the browser:
 
 ```bash
-ssh laptop 'cat "$(mkcert -CAROOT)/rootCA.pem"' > ~/dlen-ddev-rootCA.pem
+ssh laptop 'cat "$(mkcert -CAROOT)/rootCA.pem"' > ~/ddev-rootCA.pem
 ```
 
 Firefox: Settings → Privacy & Security → Certificates → View Certificates → Authorities →
@@ -58,5 +58,5 @@ Only trust a CA from a machine you own: it can sign certificates for any domain.
 ## Test without a browser
 
 ```bash
-curl -I --socks5-hostname 127.0.0.1:8888 --cacert ~/dlen-ddev-rootCA.pem https://<project>.ddev.site/
+curl -I --socks5-hostname 127.0.0.1:8888 --cacert ~/ddev-rootCA.pem https://<project>.ddev.site/
 ```
